@@ -9,7 +9,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Message } from 'esbuild';
+import type { Message, Metafile } from 'esbuild';
 import { MANIFEST_FILE, ENTRY_FILE, validateManifest, validatePackage } from './manifest.ts';
 import type { Manifest } from './manifest.ts';
 import { listPackageFiles } from './files.ts';
@@ -93,6 +93,20 @@ function missingDependencies(projectDir: string): string[] {
   return Object.keys(dependencies ?? {}).filter((name) => !installed(name));
 }
 
+/** The imports of style sheets: esbuild puts these into a file next to index.js, where nothing reads them. One that's
+ * imported as text is in index.js. */
+function styleSheetErrors({ inputs, outputs }: Metafile): string[] {
+  const advice = 'but there is no CSS: set the style of components, or draw it on a canvas';
+  // those of code that isn't used, e.g. of a package, are in the style sheet too, but index.js knows nothing of them
+  const lost = new Set(Object.values(outputs).flatMap(({ cssBundle, inputs: used }) => (cssBundle ? Object.keys(outputs[cssBundle]!.inputs).filter((file) => file in used) : [])));
+  const found = Object.entries(inputs).flatMap(([file, { imports }]) => imports
+    .filter(({ path: imported }) => lost.has(imported))
+    .map(({ path: imported, original }) => ({ imported, error: `${file} imports the style sheet "${original ?? imported}", ${advice}` })));
+  // by a path that's put together, e.g. `./${name}.css`
+  const unnamed = [...lost].filter((file) => !found.some(({ imported }) => imported === file));
+  return [...found.map(({ error }) => error), ...unnamed.map((file) => `The style sheet ${file} is imported, ${advice}`)];
+}
+
 /** Builds the package of a project. */
 export async function buildProject({ projectDir, mode = 'production', minify = false }: BuildOptions): Promise<BuildResult> {
   const entry = findSourceEntry(projectDir);
@@ -154,12 +168,21 @@ export async function buildProject({ projectDir, mode = 'production', minify = f
       sourcemap: mode === 'development' ? 'inline' : false,
       define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
       logLevel: 'silent',
+      metafile: true,
     });
   } catch (error) {
     const messages: Message[] | undefined = (error as { errors?: Message[] }).errors;
     if (!Array.isArray(messages)) throw error;
     const formatted = await esbuild.formatMessages(messages, { kind: 'error', color: useColor(process.stderr) });
     throw new IssuesError(`Build failed:\n${formatted.join('').trimEnd()}`, messages.map((message) => message.text));
+  }
+  throwIfErrors(styleSheetErrors(result.metafile), "Can't build");
+  // of unused code: it may have replaced a file of the project
+  for (const { cssBundle } of Object.values(result.metafile.outputs)) {
+    if (!cssBundle) continue;
+    const name = path.basename(cssBundle);
+    if (assets.includes(name)) fs.copyFileSync(path.join(projectDir, name), path.join(packageDir, name));
+    else fs.rmSync(path.join(packageDir, name));
   }
   if (result.warnings.length > 0) {
     const formatted = await esbuild.formatMessages(result.warnings, { kind: 'warning', color: useColor(process.stderr) });

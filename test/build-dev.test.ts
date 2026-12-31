@@ -19,6 +19,7 @@ import type { Manifest } from '../src/manifest.ts';
 import { readZip } from '../src/zip.ts';
 import { packProject } from '../src/project.ts';
 import { buildProject, isBundledProject } from '../src/build.ts';
+import type { IssuesError } from '../src/build.ts';
 import { DevServer, launchRequest } from '../src/dev.ts';
 import type { ServerMessage } from '../src/dev.ts';
 import { acceptKey } from '../src/websocket.ts';
@@ -154,6 +155,41 @@ test('build errors carry the location', async () => {
   const dir = bundledProject();
   fs.writeFileSync(path.join(dir, 'src', 'index.ts'), "import './missing';\n");
   await assert.rejects(buildProject({ projectDir: dir }), /Build failed[\s\S]*missing/);
+});
+
+test('an imported style sheet is refused, not lost, unless it is imported as text', async () => {
+  const dir = bundledProject();
+  writeFiles(dir, { 'src/a.css': "@import './b.css';", 'src/b.css': 'i { color: red }', 'src/index.ts': "import './look';\n", 'src/look.ts': "import './a.css';\n" });
+  await assert.rejects(buildProject({ projectDir: dir }), (error: IssuesError) => {
+    assert.equal(error.errors.length, 1);
+    assert.match(error.errors[0]!, /^src\/look\.ts imports the style sheet "\.\/a\.css"/);
+    return true;
+  });
+  fs.writeFileSync(path.join(dir, 'src', 'look.ts'), "import text from './b.css' with { type: 'text' };\nconsole.log(text);\n");
+  const { packageDir, files } = await buildProject({ projectDir: dir });
+  assert.deepEqual(files, ['assets/icon.png', 'index.js', 'manifest.json']);
+  assert.match(fs.readFileSync(path.join(packageDir, 'index.js'), 'utf8'), /color: red/);
+
+  // by a path that's put together
+  fs.writeFileSync(path.join(dir, 'src', 'look.ts'), 'export const load = (name: string) => import(`./${name}.css`);\nload(String(Math.random()));\n');
+  await assert.rejects(buildProject({ projectDir: dir }), /The style sheet src\/a\.css is imported/);
+});
+
+test('a style sheet of a package\'s unused code is no error and not in the package', async () => {
+  const dir = bundledProject();
+  writeFiles(dir, {
+    'node_modules/pack/package.json': '{ "name": "pack", "main": "index.js", "sideEffects": false }',
+    'node_modules/pack/index.js': "export { used } from './used.js'; export { unused } from './unused.js';",
+    'node_modules/pack/used.js': 'export const used = 1;',
+    'node_modules/pack/unused.js': "import './a.css'; export const unused = 2;",
+    'node_modules/pack/a.css': 'i { color: red }',
+    'src/index.ts': "import { used } from 'pack';\nconsole.log(used);\n",
+  });
+  assert.deepEqual((await buildProject({ projectDir: dir })).files, ['assets/icon.png', 'index.js', 'manifest.json']);
+  // one of the project's own with that name stays as it is
+  fs.writeFileSync(path.join(dir, 'index.css'), 'own');
+  const { packageDir } = await buildProject({ projectDir: dir });
+  assert.equal(fs.readFileSync(path.join(packageDir, 'index.css'), 'utf8'), 'own');
 });
 
 test('a root index.js next to src/ is refused', async () => {

@@ -38,6 +38,7 @@ When `dev`, `build` and `pack` put the package together, hidden files and folder
 - The target is the JavaScriptCore of macOS 12 (as in Safari 15): newer syntax is transformed.
 - Only packages that don't need the DOM or Node.js work. The runtime has `performance.now()`; if a library also uses globals such as `window` or `document`, provide them first. three.js and PixiJS work, see [Drawing with WebGL or a rendering library](./wallpaper#drawing-with-webgl-or-a-rendering-library).
 - esbuild only strips TypeScript, it doesn't check types: your editor or `npx tsc` finds type errors.
+- There is no CSS: an `import` of a style sheet stops the build. Set the `style` of components, or draw on a canvas. `import text from './a.css' with { type: 'text' }` gives you the file's text; for the type check, declare it in e.g. `src/css.d.ts`: `declare module '*.css' { const text: string; export default text }`.
 - `--minify` makes the bundle smaller, which helps projects with large libraries.
 - The entry can also be `src/index.js` (or `.tsx`, `.mjs`). With `src/`, the project root can't have an `index.js`.
 - You can also skip the build: a project without `src/` is packed as it is, with `index.js` at its root as the entry, loading other files with `require()`.

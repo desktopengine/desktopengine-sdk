@@ -38,6 +38,7 @@ dist/package/
 - 目标是 macOS 12 的 JavaScriptCore（相当于 Safari 15），更新的语法会被转换。
 - 只能用不依赖 DOM 和 Node.js 的包；运行时有 `performance.now()`，库如果还用到 `window`、`document` 等全局对象，要先自己补上。three.js 和 PixiJS 可以直接用，见[用 WebGL 或渲染引擎绘制](./wallpaper#用-webgl-或渲染引擎绘制)。
 - esbuild 只转换 TypeScript、不检查类型，类型错误由编辑器或 `npx tsc` 发现。
+- 运行时没有 CSS：`import` 样式表时构建会报错。请设置组件的 `style`，或者画在画布上；只要文件内容时，用 `import text from './a.css' with { type: 'text' }`，并在 `src/css.d.ts` 之类的文件里写上 `declare module '*.css' { const text: string; export default text }`，类型检查才能通过。
 - `--minify` 压缩打包结果，适合带着大型库的项目。
 - 入口也可以是 `src/index.js`（或 `.tsx`、`.mjs`）；有 `src/` 时项目根目录不能再有 `index.js`。
 - 不想构建也可以：没有 `src/` 的项目原样打包，根目录的 `index.js` 就是入口，其他文件用 `require()` 引用。
