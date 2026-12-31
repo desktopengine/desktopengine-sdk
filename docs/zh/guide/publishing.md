@@ -2,21 +2,22 @@
 
 人们在 [DesktopEngine 商店](https://store.desktopengine.app)里找内容、在浏览器里的桌面上试用，再装进应用。每个版本发布前都要经过自动检查和审核员查看；商店给发布的内容签名，应用安装时核对签名，之后自动更新它。
 
-我们正在逐步向创作者开放商店，目前发布需要邀请。你发布的内容要遵守[内容政策](https://desktopengine.app/content-policy/?lang=zh)和[创作者协议](https://desktopengine.app/creator-agreement/?lang=zh)，开始之前请先读一读。
+我们正在逐步向创作者开放商店，目前发布需要邀请。你发布的内容要遵守[内容政策](https://desktopengine.app/zh/content-policy/)和[创作者协议](https://desktopengine.app/zh/creator-agreement/)，开始之前请先读一读。
 
 ## 成为创作者
 
-发邮件到 [creators@desktopengine.app](mailto:creators@desktopengine.app) 申请邀请，邮件里请写上：
+先在 [store.desktopengine.app/account](https://store.desktopengine.app/account) 登录一次，这样就有了账号，再发邮件到 [creators@desktopengine.app](mailto:creators@desktopengine.app) 申请邀请，邮件里请写上：
 
+- 你登录用的邮箱（必填）。
 - 你的作品的链接（必填）。
 - 你想发布哪类条目：壁纸、小组件、桌面伙伴……
 - 你想要的[命名空间](#命名空间和-id)。
 
-回信里会有一个邀请码。在 [store.desktopengine.app/account](https://store.desktopengine.app/account) 登录，在「创作」一栏里填上邀请码、选好命名空间、接受协议和政策（「成为创作者」）。
+回信会告诉你账号什么时候可以发布。之后重新登录：命名空间还没有设好时，在账号的「创作」一栏里选好，并在那里或[创作者后台](https://store.desktopengine.app/studio)里接受协议和政策。
 
 ## 命名空间和 id
 
-**命名空间**由 3 到 32 个小写字母、数字和连字符组成。它会和你的作品一起显示，发布之后就不能再改，请慎重选择。
+**命名空间**由 3 到 32 个小写字母、数字和连字符组成。它会出现在你在商店里的主页地址中，选定后不能再改，请慎重选择。
 
 你发布的所有内容的 `id` 都以 `app.desktopengine.<命名空间>.` 开头：
 
@@ -35,11 +36,11 @@ desktopengine login
 ## 发布一个版本
 
 ```bash
-desktopengine publish --test-link
+desktopengine publish                                 # 上传为草稿
 desktopengine publish --submit --copyright original --notes "The first version"
 ```
 
-`publish` 像 `pack` 一样把包压缩构建，作为你的条目的一个版本上传。第一次会用清单的 `name` 和 `description` 填写商店页面；副标题、标签、更多语言和「用生成式 AI 制作」的标注在商店的[创作者后台](https://store.desktopengine.app/studio)里补充。第一次发布之后，商店页面的修改要审核通过才会显示。
+`publish` 像 `pack` 一样把包压缩构建，作为你的条目的一个版本上传。第一次会用清单的 `name` 和 `description` 填写商店页面；副标题、标签和更多语言在商店的[创作者后台](https://store.desktopengine.app/studio)里补充。生成式 AI 做了内容中明显的一部分时（代码也算），要标注为使用 AI 生成，可以在那里标注，也可以用 `--ai-generated`，见[内容政策](https://desktopengine.app/zh/content-policy/#ai)。这些要在提交之前填好：条目发布之前，有版本在审核时不能修改商店页面。第一次发布之后，商店页面的修改要审核通过才会显示。
 
 上传后立即检查，有问题时命令打印出来，以状态 1 退出。除了 `validate` 的规则，还要求：
 
@@ -47,7 +48,7 @@ desktopengine publish --submit --copyright original --notes "The first version"
 - 包不超过 100 MB（解压后也是），最多 10,000 个文件，单个文件不超过 48 MB，没有符号链接，只有内容会用到的文件类型（代码、数据和文本、图片、音频、视频、3D 模型、着色器、字体、WebAssembly）。
 - `apiVersion` 不高于已发布的应用支持的版本：需要更新 API 的内容要等那个版本的应用发布。
 
-版本提交之前一直是草稿，用同一个 `version` 再次发布会替换上传的包。提交之后，下一次上传要改 `version`；被拒绝的版本可以用同一个版本号重新上传。
+版本提交之前一直是草稿，用同一个 `version` 再次发布会替换上传的包。提交之后，要修改可以在创作者后台撤回它，或者改 `version` 再上传；被拒绝的版本可以用同一个版本号重新上传。
 
 提交审核还需要：
 
@@ -55,11 +56,15 @@ desktopengine publish --submit --copyright original --notes "The first version"
 - `--network-purpose`：内容有 `network` 权限时需要，见[下文](#网络用途)。
 - [年龄分级](#年龄分级)高于 4+ 时，分级的原因。
 
-所有选项见[命令行](/zh/reference/cli#publish)。在 CI 里设置 `DESKTOPENGINE_TOKEN`，不用运行 `login`。
+所有选项见[命令行](/zh/reference/cli#publish)。在 CI 里把 `DESKTOPENGINE_TOKEN` 设为[发布令牌](/zh/reference/cli#publish)，不用运行 `login`。
+
+同时在审的版本数、提交的频率、从未发布的条目数量，以及未发布的上传占用的空间都有上限。除了提交次数，创作者后台都会显示用了多少；`publish` 碰到上限时会说明是哪一个：可以在后台撤回版本、丢弃条目或删除已上传的文件，也可以等审核结果，或者第二天再提交。
 
 ## 测试链接
 
-`--test-link` 会打印一个 `desktopengine://install?…` 链接。在装了 DesktopEngine 的 Mac 上打开它，就能在审核之前装上这个版本，标为测试，不计入安装数。在那里按用户拿到的方式试一试：它从商店安装，会询问权限；而 `dev` 运行的内容直接得到声明的所有权限。也可以把链接发给测试者；链接 14 天内有效，随时可以用 `publish --test-link` 再生成一个。
+`--test-link` 会打印一个 `desktopengine://install?…` 链接。在装了 DesktopEngine 的 Mac 上打开它，就能在审核之前装上这个版本，标为测试，不计入安装数。在那里按用户拿到的方式试一试：它从商店安装，会询问权限；而 `dev` 运行的内容直接得到声明的所有权限。也可以把链接发给测试者；链接 14 天内有效。版本还是草稿时，`publish --test-link` 会重新上传并生成新链接，之前的链接随之失效；提交之后，在创作者后台里生成新的。
+
+你有条目通过审核并上架后，才能生成测试链接。在那之前，用 `pack` 打包，再用「文件 › 导入…」试用，测试者也可以直接发 `.zip` 给他们。同时加了 `--submit` 时，版本照样会提交，命令会说明为什么没有链接。
 
 加上 `--debug`，链接装上的副本可以用 Safari 网页检查器调试（其他已安装的内容不行），只有你自己能安装。
 
@@ -88,10 +93,10 @@ desktopengine publish --submit --copyright original --notes "The first version"
 
 ## 年龄分级
 
-每个版本都有一个年龄分级，即适合的最小年龄，和 App Store 一样分为 4+、9+、13+、16+ 和 18+，每一级允许什么见[内容政策](https://desktopengine.app/content-policy/?lang=zh)。在版本还是草稿或被拒绝时，在创作者后台里选择；新版本沿用上一个版本的分级。
+每个版本都有一个年龄分级，即适合的最小年龄，和 App Store 一样分为 4+、9+、13+、16+ 和 18+，每一级允许什么见[内容政策](https://desktopengine.app/zh/content-policy/)。在版本还是草稿或被拒绝时，在创作者后台里选择；新版本沿用上一个版本的分级。
 
 - 高于 4+ 时要选择原因（暴力、恐怖、粗俗语言……），原因会显示在条目页上。
-- 16+ 和 18+ 还要给审核员写一段说明，讲清内容里有什么，并且只有年满 18 岁的创作者才能选。这两级的条目在商店里默认隐藏，成年人主动打开后才显示。
+- 16+ 和 18+ 还要给审核员写一段说明，讲清内容里有什么，并且只有年满 18 岁的创作者才能选。这两级的条目在商店里默认隐藏，达到相应年龄的人主动打开后才显示。
 - 分级要覆盖内容可能显示的一切，包括随时间变化的内容和从网络获取的内容。
 
 应用只安装和运行符合用户年龄的内容。审核员可以修改分级，并会告诉你原因。
@@ -118,4 +123,4 @@ desktopengine publish --submit --network-purpose "Gets the weather for the city 
 
 ## 下架和撤销
 
-违反内容政策或创作者协议的条目，或者收到有效版权投诉的条目，可能会从商店下架；已经安装的人保留他们的副本。有害的条目或其中的某个版本可能被撤销：商店发布一份签名的撤销清单，所有应用停止运行它，也不能再安装。无论哪种情况都会通知你并说明原因。
+违反内容政策或创作者协议的条目，或者收到有效版权投诉的条目，可能会从商店下架；已经安装的人保留他们的副本。你不能自己重新上架：如果认为是误判，或者已经改正，请写信到 [creators@desktopengine.app](mailto:creators@desktopengine.app)；因版权投诉下架的，请在创作者后台的条目页提交反通知。有害的条目或其中的某个版本可能被撤销：商店发布一份签名的撤销清单，所有应用停止运行它，也不能再安装。无论哪种情况都会通知你并说明原因。

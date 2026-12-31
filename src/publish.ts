@@ -149,6 +149,8 @@ export interface PublishOptions {
   /** Where the content comes from: original, licensed (with copyrightNote: from whom) or open (copyrightNote: the license) */
   copyright?: string;
   copyrightNote?: string;
+  /** Whether generative AI made a noticeable part of it, code included: shown in the store. Left as it is when not given */
+  aiGenerated?: boolean;
   minify?: boolean;
   log?: (line: string) => void;
 }
@@ -160,6 +162,8 @@ export interface PublishResult {
   warnings: string[];
   errors: string[];
   testLink?: string;
+  /** Why there's no test link, when one was asked for: the version is uploaded, and submitted if that was asked for */
+  testLinkProblem?: string;
 }
 
 interface VersionSummary {
@@ -171,7 +175,7 @@ interface VersionSummary {
 const UPLOAD_LIMIT = 95 * 1024 * 1024;
 
 /** Packs the project and uploads it as a new version of its item, which is made the first time */
-export async function publish({ projectDir, api, notes, networkPurpose, submit, testLink, debug, copyright, copyrightNote, minify = true, log = console.log }: PublishOptions): Promise<PublishResult> {
+export async function publish({ projectDir, api, notes, networkPurpose, submit, testLink, debug, copyright, copyrightNote, aiGenerated, minify = true, log = console.log }: PublishOptions): Promise<PublishResult> {
   const token = storedToken(api);
   if (!token) throw new Error('Sign in first: desktopengine login');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'desktopengine-publish-'));
@@ -184,12 +188,16 @@ export async function publish({ projectDir, api, notes, networkPurpose, submit, 
     const { id, version } = manifest;
 
     // the item, claimed the first time; its English listing from the manifest when it has none
-    const mine = await call<{ items: { id: string; title: string | null; versions: VersionSummary[] }[] }>(api, 'GET', '/v1/me/items', { token });
+    const mine = await call<{ items: { id: string; title: string | null; status?: string; versions: VersionSummary[] }[] }>(api, 'GET', '/v1/me/items', { token });
     let item = mine.items.find((entry) => entry.id === id);
     if (!item) {
       await call(api, 'POST', '/v1/items', { token, json: { kind: 'package', id } });
       log(`Claimed ${id}`);
       item = { id, title: null, versions: [] };
+    }
+    if (item.status === 'revoked') throw new Error(`${id} was revoked: see its page in the Creator Studio on the store`);
+    if (item.status === 'removed') {
+      throw new Error(`${id} is out of the store: put it back first on its page in the Creator Studio, which says so if you can't`);
     }
     if (!item.title) {
       const names = typeof manifest.name === 'string' ? { en: manifest.name } : { en: englishText(manifest.name), ...manifest.name };
@@ -198,7 +206,7 @@ export async function publish({ projectDir, api, notes, networkPurpose, submit, 
         const description = locale === 'en' && typeof manifest.description === 'string' ? manifest.description : (descriptions as Record<string, string>)[locale];
         await call(api, 'PUT', `/v1/items/${encodeURIComponent(id)}/listing/${encodeURIComponent(locale)}`, { token, json: { title: String(title).slice(0, 60), description } });
       }
-      log('Added the store listing from manifest.json; edit it in the creator console');
+      log('Added the store listing from manifest.json; edit it in the Creator Studio on the store');
     }
 
     // a draft or rejected version with the same number is uploaded again
@@ -218,7 +226,7 @@ export async function publish({ projectDir, api, notes, networkPurpose, submit, 
       if (zip.length <= UPLOAD_LIMIT) {
         summary = await call<VersionSummary>(api, 'PUT', `${route}/upload`, { token, body: zip, headers: { 'Content-Type': 'application/zip' } });
       } else {
-        const start = await call<{ uploadId: string; partSize: number }>(api, 'POST', `${route}/uploads`, { token, json: {} });
+        const start = await call<{ uploadId: string; partSize: number }>(api, 'POST', `${route}/uploads`, { token, json: { size: zip.length } });
         const parts: { partNumber: number; etag: string }[] = [];
         for (let offset = 0, part = 1; offset < zip.length; offset += start.partSize, part++) {
           const uploaded = await call<{ partNumber: number; etag: string }>(api, 'PUT', `${route}/uploads/${start.uploadId}/${part}`, { token, body: zip.subarray(offset, offset + start.partSize) });
@@ -241,19 +249,27 @@ export async function publish({ projectDir, api, notes, networkPurpose, submit, 
     if (errors.length) return result;
 
     // the store's details; the first version can't be submitted without saying where the content comes from
-    if (copyright !== undefined || copyrightNote !== undefined) {
-      const details = { copyright, copyrightNote };
+    if (copyright !== undefined || copyrightNote !== undefined || aiGenerated !== undefined) {
+      const details = { copyright, copyrightNote, aiGenerated };
       const changed = await call<{ pending?: boolean }>(api, 'PATCH', `/v1/items/${encodeURIComponent(id)}/details`, { token, json: details });
       if (changed.pending) log('The store details change once they are reviewed');
     }
 
-    if (testLink) {
-      const link = await call<{ url: string }>(api, 'POST', `${route}/test-link`, { token, json: { debuggable: debug === true } });
-      result.testLink = link.url;
-    }
     if (submit) {
       const submitted = await call<VersionSummary>(api, 'POST', `${route}/submit`, { token, json: {} });
       result.status = submitted.status;
+    }
+    // last: the store makes none for a creator without a published item, which mustn't keep the version from review
+    if (testLink) {
+      try {
+        const link = await call<{ url: string }>(api, 'POST', `${route}/test-link`, { token, json: { debuggable: debug === true } });
+        result.testLink = link.url;
+      } catch (error) {
+        const reason = error instanceof APIError ? (error.details as { reason?: string } | undefined)?.reason : undefined;
+        result.testLinkProblem = reason === 'test-link-unreviewed'
+          ? 'the store makes them once an item of yours has been reviewed and published'
+          : error instanceof Error ? error.message : String(error);
+      }
     }
     return result;
   } finally {

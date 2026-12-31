@@ -55,8 +55,11 @@ Usage:
         --network-purpose <text>    what the network permission is for (needed to submit with it)
         --copyright <origin>        original, licensed or open (needed to submit the first time)
         --copyright-note <text>     licensed: from whom; open: the license, e.g. CC BY 4.0
+        --ai-generated              mark it as made with AI, when AI made a noticeable part of it, code included
+                                    (--no-ai-generated takes the mark off)
         --submit                    submit the version for review
         --test-link                 make a link that installs this version in DesktopEngine, marked as a test
+                                    (once an item of yours is published)
         --debug                     the test link's copy can be inspected in Safari's Web Inspector
         --api <url>                 another store API (or DESKTOPENGINE_API); DESKTOPENGINE_TOKEN signs in for CI
   desktopengine -h, --help | -v, --version
@@ -73,7 +76,7 @@ const USAGE: Record<string, string> = {
   pack: 'desktopengine pack [folder] [--out <folder>] [--minify]',
   login: 'desktopengine login [--api <url>]',
   logout: 'desktopengine logout [--api <url>]',
-  publish: 'desktopengine publish [folder] [--notes <text>] [--notes-<locale> <text>] [--network-purpose <text>] [--copyright <origin>] [--copyright-note <text>] [--submit] [--test-link] [--debug] [--api <url>]',
+  publish: 'desktopengine publish [folder] [--notes <text>] [--notes-<locale> <text>] [--network-purpose <text>] [--copyright <origin>] [--copyright-note <text>] [--ai-generated] [--submit] [--test-link] [--debug] [--api <url>]',
 };
 
 export type FlagValue = string | boolean | (string | boolean)[];
@@ -84,7 +87,7 @@ export interface ParsedArgs {
 }
 
 /** Flags that never take a value: `dev --perf folder` keeps `folder` as the folder. */
-const SWITCHES = new Set(['help', 'h', 'version', 'v', 'minify', 'perf', 'open', 'span', 'web', 'submit', 'test-link', 'debug']);
+const SWITCHES = new Set(['help', 'h', 'version', 'v', 'minify', 'perf', 'open', 'span', 'web', 'submit', 'test-link', 'debug', 'ai-generated']);
 
 /** Flags given more than once become arrays, `--no-x` is `x: false`. */
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -121,6 +124,14 @@ export function parseArgs(argv: string[]): ParsedArgs {
 function stringFlag(value: FlagValue | undefined): string | undefined {
   const last = Array.isArray(value) ? value[value.length - 1] : value;
   return typeof last === 'string' ? last : undefined;
+}
+
+/** A switch that may also be off, given as `--x`, `--no-x` or `--x=true`; undefined when it isn't given. */
+function switchFlag(name: string, value: FlagValue | undefined): boolean | undefined {
+  const last = Array.isArray(value) ? value[value.length - 1] : value;
+  if (last === undefined || typeof last === 'boolean') return last;
+  if (last === 'true' || last === 'false') return last === 'true';
+  throw new Error(`--${name} takes no value, or true or false`);
 }
 
 /** Every value of a flag that can be repeated. */
@@ -545,6 +556,8 @@ export async function main(argv: string[]): Promise<number> {
         debug: flags.debug === true,
         copyright: stringFlag(flags.copyright),
         copyrightNote: stringFlag(flags['copyright-note']),
+        // not given: as it was
+        aiGenerated: switchFlag('ai-generated', flags['ai-generated']),
       });
       printIssues({ errors: result.errors, warnings: result.warnings });
       if (result.errors.length) {
@@ -552,12 +565,14 @@ export async function main(argv: string[]): Promise<number> {
         return 1;
       }
       if (result.testLink) console.log(`Test link: ${result.testLink}`);
+      if (result.testLinkProblem) console.error(`No test link was made: ${result.testLinkProblem}`);
       console.log(
         result.status === 'queued'
           ? `${result.id} ${result.version} is submitted for review.`
-          : `${result.id} ${result.version} is uploaded as a draft: submit it with --submit, or in the creator console.`,
+          : `${result.id} ${result.version} is uploaded as a draft: submit it with --submit, or in the Creator Studio on the store.`,
       );
-      return 0;
+      // submitting is what counts; asked for only a link, there's none
+      return result.testLinkProblem && flags.submit !== true ? 1 : 0;
     }
     default:
       console.error(`Unknown command "${command}"\n`);

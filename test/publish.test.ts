@@ -14,6 +14,7 @@ import type { AddressInfo } from 'node:net';
 import { createProject } from '../src/project.ts';
 import { readZip } from '../src/zip.ts';
 import { API_VERSION } from '../src/manifest.ts';
+import { main } from '../src/cli.ts';
 import { credentialsFile, login, logout, publish, storedToken } from '../src/publish.ts';
 
 interface Request {
@@ -149,8 +150,49 @@ test('publish claims the item, uploads the package and submits it', async (t) =>
   const details = requests.findIndex((request) => request.url.endsWith('/details'));
   assert.deepEqual(JSON.parse(requests[details].body.toString()), { copyright: 'original' });
   assert.ok(details < requests.findIndex((request) => request.url.endsWith('/submit')));
-  const link = requests.find((request) => request.url.endsWith('/test-link'))!;
-  assert.deepEqual(JSON.parse(link.body.toString()), { debuggable: false });
+  // submitted first, whatever becomes of the test link
+  const link = requests.findIndex((request) => request.url.endsWith('/test-link'));
+  assert.deepEqual(JSON.parse(requests[link].body.toString()), { debuggable: false });
+  assert.ok(link > requests.findIndex((request) => request.url.endsWith('/submit')));
+});
+
+test('publish submits the version even when the store makes no test link', async (t) => {
+  isolateConfig(t);
+  process.env.DESKTOPENGINE_TOKEN = 'de_ci';
+  const project = makeProject();
+  const { api, requests } = await mockAPI(t, (request) => {
+    if (request.url === '/v1/me/items') return { json: { items: [{ id: 'app.desktopengine.acme.clock', title: 'Clock', status: 'listed', versions: [] }] } };
+    if (request.url.endsWith('/test-link')) return { status: 403, json: { error: 'test links are for creators with a published item', details: { reason: 'test-link-unreviewed' } } };
+    if (request.url.endsWith('/submit')) return { json: { version: '1.0.0', status: 'queued' } };
+    return { json: { version: '1.0.0', status: 'draft', report: { errors: [] } } };
+  });
+  const submitted = await publish({ projectDir: project, api, submit: true, testLink: true, log: () => {} });
+  assert.equal(submitted.status, 'queued');
+  assert.equal(submitted.testLink, undefined);
+  assert.match(submitted.testLinkProblem!, /once an item of yours has been reviewed/);
+  const draft = await publish({ projectDir: project, api, testLink: true, log: () => {} });
+  assert.equal(draft.status, 'draft');
+  assert.match(draft.testLinkProblem!, /once an item of yours has been reviewed/);
+  // as a command: what was asked for besides the link counts
+  assert.equal(await main(['publish', project, '--api', api, '--submit', '--test-link']), 0);
+  assert.equal(await main(['publish', project, '--api', api, '--test-link']), 1);
+  // made with AI: only said when it's asked for, before submitting
+  const details = () => requests.filter((request) => request.url.endsWith('/details')).map((request) => JSON.parse(request.body.toString()));
+  assert.deepEqual(details(), []);
+  assert.equal(await main(['publish', '--ai-generated', project, '--api', api, '--submit']), 0);
+  assert.ok(requests.at(-2)!.url.endsWith('/details') && requests.at(-1)!.url.endsWith('/submit'));
+  assert.equal(await main(['publish', project, '--api', api, '--no-ai-generated']), 0);
+  assert.equal(await main(['publish', project, '--api', api, '--ai-generated=true']), 0);
+  assert.deepEqual(details(), [{ aiGenerated: true }, { aiGenerated: false }, { aiGenerated: true }]);
+});
+
+test('publish uploads nothing to an item that is out of the store', async (t) => {
+  isolateConfig(t);
+  process.env.DESKTOPENGINE_TOKEN = 'de_ci';
+  const project = makeProject();
+  const { api, requests } = await mockAPI(t, () => ({ json: { items: [{ id: 'app.desktopengine.acme.clock', title: 'Clock', status: 'removed', versions: [{ version: '1.0.0', status: 'draft' }] }] } }));
+  await assert.rejects(publish({ projectDir: project, api, submit: true, log: () => {} }), /out of the store/);
+  assert.equal(requests.length, 1);
 });
 
 test('publish stops when the checks find problems, and reuses a rejected version', async (t) => {

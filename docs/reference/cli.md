@@ -112,9 +112,10 @@ The upload is checked right away (the same rules as `validate`, plus the store's
 | `--network-purpose <text>` | What the `network` permission is for; needed to submit a version that has it |
 | `--copyright <origin>` | Where the content comes from: `original`, `licensed` or `open`; needed to submit the first time |
 | `--copyright-note <text>` | With `licensed`, who licensed it to you; with `open`, the license, e.g. `CC BY 4.0` |
+| `--ai-generated` | Mark the item as made with AI, as the [Content Policy](https://desktopengine.app/content-policy/#ai) asks when generative AI made a noticeable part of it, its code included; the store shows it. It stays marked for later versions, `--no-ai-generated` takes it off |
 | `--submit` | Submit the version for review after uploading it |
-| `--test-link` | Make a link that installs this version in DesktopEngine before it's reviewed, marked as a test, for you and your testers |
+| `--test-link` | Make a link that installs this version in DesktopEngine before it's reviewed, marked as a test, for you and your testers; only once an item of yours is published. With `--submit` the version is submitted either way, without it the command exits with status 1 when there's no link |
 | `--debug` | The test link's copy can be inspected in Safari's Web Inspector; only you can install it |
 | `--api <url>` | Another store API; also `DESKTOPENGINE_API` |
 
-In CI, set `DESKTOPENGINE_TOKEN` to the token `login` saved, instead of running `login` there.
+In CI, set `DESKTOPENGINE_TOKEN` to a publishing token instead of running `login`: make one in the Creating section of your [account](https://store.desktopengine.app/account) on the store (Publishing tokens). It can only publish.

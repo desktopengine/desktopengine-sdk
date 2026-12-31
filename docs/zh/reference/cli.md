@@ -112,9 +112,10 @@ desktopengine publish [folder] [options]
 | `--network-purpose <text>` | `network` 权限的用途；带这个权限的版本提交审核时必须填写 |
 | `--copyright <origin>` | 内容的来源：`original`（原创）、`licensed`（已获授权）或 `open`（公共领域或开放许可）；第一次提交时必须填写 |
 | `--copyright-note <text>` | `licensed` 时写明授权方；`open` 时写明许可，例如 `CC BY 4.0` |
+| `--ai-generated` | 把条目标注为使用 AI 生成，商店会显示。生成式 AI 做了其中明显的一部分时（代码也算），[内容政策](https://desktopengine.app/zh/content-policy/#ai)要求标注。以后的版本沿用，用 `--no-ai-generated` 取消 |
 | `--submit` | 上传后提交审核 |
-| `--test-link` | 生成一个链接，在审核前就能把这个版本装进 DesktopEngine（标为测试版），给你自己和测试者用 |
+| `--test-link` | 生成一个链接，在审核前就能把这个版本装进 DesktopEngine（标为测试版），给你自己和测试者用；你有条目上架后才能用。同时有 `--submit` 时版本照样提交，没有时，生成不了链接会以状态 1 退出 |
 | `--debug` | 测试链接装的副本可以用 Safari 网页检查器调试，只有你自己能安装 |
 | `--api <url>` | 使用别的商店 API；也可以用 `DESKTOPENGINE_API` |
 
-在 CI 里把 `DESKTOPENGINE_TOKEN` 设为 `login` 保存的令牌，不用在那里运行 `login`。
+在 CI 里不用运行 `login`：把 `DESKTOPENGINE_TOKEN` 设为发布令牌。在商店[账号](https://store.desktopengine.app/account)的「创作」一栏里新建（「发布令牌」），它只能用来发布。
