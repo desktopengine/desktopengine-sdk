@@ -30,7 +30,7 @@ desktopengine dev ~/Projects/day-progress
 desktopengine pack ~/Projects/day-progress
 ```
 
-To share it, publish it to the [DesktopEngine store](https://store.desktopengine.app) (by invitation for now: ask for one at creators@desktopengine.app with links to your work): sign in with your creator account, change the `id` in `manifest.json` to `app.desktopengine.<your namespace>.day-progress`, upload a version, check it in the [Creator Studio](https://store.desktopengine.app/studio), and submit it for review.
+To share it, publish it to the [DesktopEngine store](https://store.desktopengine.app) (become a creator in your [account](https://store.desktopengine.app/account) there first): sign in, change the `id` in `manifest.json` to `app.desktopengine.<your namespace>.day-progress`, upload a version, check it in the [Creator Studio](https://store.desktopengine.app/studio), and submit it for review.
 
 ```bash
 desktopengine login

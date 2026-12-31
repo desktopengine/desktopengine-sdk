@@ -70,7 +70,7 @@ desktopengine publish ~/Projects/day-progress
 desktopengine publish ~/Projects/day-progress --submit --copyright original
 ```
 
-`login` 用你的创作者账号登录。`publish` 把这个版本上传为草稿：在[创作者后台](https://store.desktopengine.app/studio)里检查商店页面、选择年龄分级，用 AI 制作的要标注（也可以在发布时加 `--ai-generated`）。然后用 `publish --submit` 提交审核，通过后发布，已安装的副本会自动更新。你有条目上架后，`--test-link` 会给出一个链接，在审核之前就能装上这个版本。商店目前需要邀请才能发布（发邮件到 [creators@desktopengine.app](mailto:creators@desktopengine.app) 申请），内容的 `id` 必须以你的命名空间开头，见[发布到商店](./publishing)。
+`login` 用你的创作者账号登录。`publish` 把这个版本上传为草稿：在[创作者后台](https://store.desktopengine.app/studio)里检查商店页面、选择年龄分级，用 AI 制作的要标注（也可以在发布时加 `--ai-generated`）。然后用 `publish --submit` 提交审核，通过后发布，已安装的副本会自动更新。你有条目上架后，`--test-link` 会给出一个链接，在审核之前就能装上这个版本。谁都可以成为创作者；内容的 `id` 必须以你的命名空间开头，见[发布到商店](./publishing)。
 
 ## 接下来
 

@@ -70,7 +70,7 @@ desktopengine publish ~/Projects/day-progress
 desktopengine publish ~/Projects/day-progress --submit --copyright original
 ```
 
-`login` signs in with your creator account. `publish` uploads the version as a draft: check its listing in the [Creator Studio](https://store.desktopengine.app/studio), choose its age rating, and mark it if it was made with AI (or publish with `--ai-generated`). `publish --submit` then submits it for review; it's published once it's approved, and installed copies update themselves. Once an item of yours is in the store, `--test-link` prints a link that installs a version before it's reviewed. Publishing is by invitation for now (ask for one at [creators@desktopengine.app](mailto:creators@desktopengine.app)), and your content's `id` must start with your namespace: see [Publishing](./publishing).
+`login` signs in with your creator account. `publish` uploads the version as a draft: check its listing in the [Creator Studio](https://store.desktopengine.app/studio), choose its age rating, and mark it if it was made with AI (or publish with `--ai-generated`). `publish --submit` then submits it for review; it's published once it's approved, and installed copies update themselves. Once an item of yours is in the store, `--test-link` prints a link that installs a version before it's reviewed. Anyone can become a creator, and your content's `id` must start with your namespace: see [Publishing](./publishing).
 
 ## Next
 

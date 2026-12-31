@@ -2,22 +2,15 @@
 
 人们在 [DesktopEngine 商店](https://store.desktopengine.app)里找内容、在浏览器里的桌面上试用，再装进应用。每个版本发布前都要经过自动检查和审核员查看；商店给发布的内容签名，应用安装时核对签名，之后自动更新它。
 
-我们正在逐步向创作者开放商店，目前发布需要邀请。你发布的内容要遵守[内容政策](https://desktopengine.app/zh/content-policy/)和[创作者协议](https://desktopengine.app/zh/creator-agreement/)，开始之前请先读一读。
+谁都可以发布。你发布的内容要遵守[内容政策](https://desktopengine.app/zh/content-policy/)和[创作者协议](https://desktopengine.app/zh/creator-agreement/)，开始之前请先读一读。
 
 ## 成为创作者
 
-先在 [store.desktopengine.app/account](https://store.desktopengine.app/account) 登录一次，这样就有了账号，再发邮件到 [creators@desktopengine.app](mailto:creators@desktopengine.app) 申请邀请，邮件里请写上：
-
-- 你登录用的邮箱（必填）。
-- 你的作品的链接（必填）。
-- 你想发布哪类条目：壁纸、小组件、桌面伙伴……
-- 你想要的[命名空间](#命名空间和-id)。
-
-回信会告诉你账号什么时候可以发布。之后重新登录：命名空间还没有设好时，在账号的「创作」一栏里选好，并在那里或[创作者后台](https://store.desktopengine.app/studio)里接受协议和政策。
+在 [store.desktopengine.app/account](https://store.desktopengine.app/account) 登录，在「创作」一栏里填好公开名称、选好[命名空间](#命名空间和-id)，并接受协议和政策（「成为创作者」）。协议有新版本时，要先在创作者后台接受才能再次发布；在那之前，CI 里的发布令牌也不能用。
 
 ## 命名空间和 id
 
-**命名空间**由 3 到 32 个小写字母、数字和连字符组成。它会出现在你在商店里的主页地址中，选定后不能再改，请慎重选择。
+**命名空间**由 3 到 32 个小写字母、数字和连字符组成。它会出现在你在商店里的主页地址中，选定后不能再改，请慎重选择。有些名字是保留的，如果它属于你，请写信到 [creators@desktopengine.app](mailto:creators@desktopengine.app)。
 
 你发布的所有内容的 `id` 都以 `app.desktopengine.<命名空间>.` 开头：
 

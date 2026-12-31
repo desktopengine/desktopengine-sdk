@@ -2,22 +2,15 @@
 
 The [DesktopEngine store](https://store.desktopengine.app) is where people find content, try it on a desktop in the browser and install it into the app. Every version is checked automatically and looked at by a reviewer before it's published; the store signs what it publishes, and the app checks that signature when it installs your content and updates it by itself.
 
-Publishing is by invitation while the store opens to creators step by step. What you publish follows the [Content Policy](https://desktopengine.app/content-policy/) and the [Creator Agreement](https://desktopengine.app/creator-agreement/): read them before you start.
+Anyone can publish. What you publish follows the [Content Policy](https://desktopengine.app/content-policy/) and the [Creator Agreement](https://desktopengine.app/creator-agreement/): read them before you start.
 
 ## Becoming a creator
 
-Sign in once at [store.desktopengine.app/account](https://store.desktopengine.app/account), so that you have an account, then ask for an invitation at [creators@desktopengine.app](mailto:creators@desktopengine.app). In the email, include:
-
-- The email address you signed in with (needed).
-- Links to your work (needed).
-- The kinds of items you'd like to publish: wallpapers, widgets, companions…
-- The [namespace](#namespace-and-id) you'd like.
-
-The answer says when your account can publish. Then sign in again: in the Creating section of your account, choose your namespace if it isn't set yet, and accept the agreement and the policy there or in the [Creator Studio](https://store.desktopengine.app/studio).
+Sign in at [store.desktopengine.app/account](https://store.desktopengine.app/account). In the Creating section, choose the name people see and your [namespace](#namespace-and-id), and accept the agreement and the policy (Become a Creator). When a new version of the agreement comes out, accept it in the Creator Studio before you publish again; until then, publishing tokens in CI don't work either.
 
 ## Namespace and id
 
-Your **namespace** is 3 to 32 lowercase letters, digits and hyphens. It's in the address of your page on the store and can't change later, so choose it with care.
+Your **namespace** is 3 to 32 lowercase letters, digits and hyphens. It's in the address of your page on the store and can't change later, so choose it with care. Some names are set aside: if one is yours, write to [creators@desktopengine.app](mailto:creators@desktopengine.app).
 
 The `id` of everything you publish starts with `app.desktopengine.<namespace>.`:
 
