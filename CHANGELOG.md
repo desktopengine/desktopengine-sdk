@@ -2,6 +2,12 @@
 
 Changes to `@desktopengine/sdk` that matter to its users. Versions follow [semantic versioning](https://semver.org).
 
+## 6.1.0 (2027-01-01)
+
+### Features
+
+- publish --ai-generated marks content made with AI, and a version is submitted even when no test link can be made
+
 ## 6.0.3 (2026-10-31)
 
 ### Bug Fixes
